@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "srt-clockfit"
+version = "0.2.0"
+description = "Correct SubRip subtitle offsets, clock drift and playback speed changes offline"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+keywords = ["subtitles", "srt", "retiming", "video", "accessibility"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/macbookvn/srt-clockfit"
+Issues = "https://github.com/macbookvn/srt-clockfit/issues"
+
+[project.scripts]
+srt-clockfit = "clockfit:main"
+
+[tool.setuptools]
+py-modules = ["clockfit"]

@@ -24,6 +24,22 @@ def stamp(ms, separator=","):
     return f"{hours:02}:{minutes:02}:{seconds:02}{separator}{ms:03}"
 
 
+def playback_scale(source_fps, target_fps):
+    """Scale timestamps when the same frames are played at a different rate."""
+    def rate(value):
+        if not re.fullmatch(r"[0-9]{1,9}(?:[./][0-9]{1,9})?", value):
+            raise ValueError("expected positive frame rate, e.g. 25 or 24000/1001")
+        try:
+            number = Fraction(value)
+        except ZeroDivisionError as exc:
+            raise ValueError("frame rate denominator cannot be zero") from exc
+        if number <= 0:
+            raise ValueError("frame rate must be positive")
+        return number
+
+    return rate(source_fps) / rate(target_fps)
+
+
 def calibration(anchors):
     if len(anchors) not in (1, 2):
         raise ValueError("supply one or two anchors")
@@ -87,13 +103,19 @@ def main(argv=None):
     parser.add_argument("input", type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--shift-ms", type=int, help="signed offset in milliseconds")
+    mode.add_argument("--fps", nargs=2, metavar=("SOURCE", "TARGET"),
+                      help="same frames at a new playback rate, e.g. 25 24000/1001")
     mode.add_argument("--anchor", action="append", metavar="OLD=NEW",
                       help="one matching pair for offset, two pairs for drift")
     parser.add_argument("-o", "--output", type=Path, help="new SRT path, omit for dry run")
     args = parser.parse_args(argv)
     try:
-        scale, offset = (calibration(args.anchor) if args.anchor
-                         else (Fraction(1), args.shift_ms))
+        if args.anchor:
+            scale, offset = calibration(args.anchor)
+        elif args.fps:
+            scale, offset = playback_scale(*args.fps), 0
+        else:
+            scale, offset = Fraction(1), args.shift_ms
         data, count = retime(args.input.read_bytes(), scale, offset)
         if args.output:
             with args.output.open("xb") as target:
